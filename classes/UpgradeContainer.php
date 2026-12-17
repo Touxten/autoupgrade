@@ -972,7 +972,8 @@ class UpgradeContainer
         if (null === $this->moduleCompatibilityChecker) {
             $this->moduleCompatibilityChecker = new ModuleCompatibilityChecker(
                 $this->getDistributionApiService(),
-                $this->getMarketplaceService()
+                $this->getMarketplaceService(),
+                $this->getUpdateConfiguration()->isChannelLocal() ? $this->getLogger() : null
             );
         }
 

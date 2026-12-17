@@ -8,6 +8,7 @@
 namespace PrestaShop\Module\AutoUpgrade\UpgradeTools\Module;
 
 use PrestaShop\Module\AutoUpgrade\Exceptions\MarketplaceApiException;
+use PrestaShop\Module\AutoUpgrade\Log\LoggerInterface;
 use PrestaShop\Module\AutoUpgrade\Models\Module\DistributionApi\Module;
 use PrestaShop\Module\AutoUpgrade\Models\Module\Marketplace\ModuleUpgradeCompatibility;
 use PrestaShop\Module\AutoUpgrade\Services\DistributionApiService;
@@ -27,12 +28,17 @@ class ModuleCompatibilityChecker
     /** @var MarketplaceService */
     private $marketplaceService;
 
+    /** @var LoggerInterface|null Enables the missing-catalogue fallback for local updates only. */
+    private $localUpdateLogger;
+
     public function __construct(
         DistributionApiService $distributionApiService,
-        MarketplaceService $marketplaceService
+        MarketplaceService $marketplaceService,
+        ?LoggerInterface $localUpdateLogger = null
     ) {
         $this->distributionApiService = $distributionApiService;
         $this->marketplaceService = $marketplaceService;
+        $this->localUpdateLogger = $localUpdateLogger;
     }
 
     /**
@@ -51,7 +57,9 @@ class ModuleCompatibilityChecker
 
         $modulesNamesFromDistributionApi = array_map(
             function (Module $module) { return $module->getName(); },
-            $this->distributionApiService->getModules($targetVersion)
+            $this->localUpdateLogger !== null
+                ? $this->distributionApiService->getModulesForLocalUpdate($targetVersion, $this->localUpdateLogger)
+                : $this->distributionApiService->getModules($targetVersion)
         );
 
         foreach ($modulesInstalled as $localModule) {

@@ -245,8 +245,10 @@ There are 3 channels available for an update:
 When the Distribution API returns HTTP 404 for the target version's module
 catalogue during a local ZIP/XML update, the assistant logs a warning and
 continues with the other module sources. This applies to both the back office
-and CLI. Module compatibility still needs to be checked separately. Other API
-failures remain blocking, as does a missing catalogue on an online channel.
+and CLI, including the compatibility check before uninstalling modules. Modules
+whose compatibility cannot be established remain uncertain; the missing catalogue
+does not mark them as compatible or incompatible. Other API failures remain
+blocking, as does a missing catalogue on an online channel.
 
 This behavior is separate from the `--skip-modules-steps=1` option introduced
 in [PR #1917](https://github.com/PrestaShop/autoupgrade/pull/1917) for `7.7.x`.

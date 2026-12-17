@@ -8,6 +8,7 @@
 namespace PrestaShop\Module\AutoUpgrade\Services;
 
 use PrestaShop\Module\AutoUpgrade\Exceptions\DistributionApiException;
+use PrestaShop\Module\AutoUpgrade\Log\LoggerInterface;
 use PrestaShop\Module\AutoUpgrade\Models\AutoupgradeRelease;
 use PrestaShop\Module\AutoUpgrade\Models\Module\DistributionApi\Module;
 use PrestaShop\Module\AutoUpgrade\Models\PrestashopRelease;
@@ -26,6 +27,9 @@ class DistributionApiService
         self::AUTOUPGRADE_ENDPOINT => 'createAutoupgradeReleaseCollection',
         self::MODULES_ENDPOINT => 'createModuleUpdateCollection',
     ];
+
+    /** @var array<string, bool> */
+    private $missingLocalModuleCatalogues = [];
 
     /** @var Translator */
     private $translator;
@@ -163,6 +167,32 @@ class DistributionApiService
     public function getModules(string $prestashopVersion): array
     {
         return $this->getEndpointData(self::MODULES_ENDPOINT, ['$1' => $prestashopVersion]);
+    }
+
+    /**
+     * Only local archives may proceed without an official module catalogue.
+     * Keep this cache separate so ordinary API consumers still fail on a 404.
+     *
+     * @return Module[]
+     */
+    public function getModulesForLocalUpdate(string $prestashopVersion, LoggerInterface $logger): array
+    {
+        if (isset($this->missingLocalModuleCatalogues[$prestashopVersion])) {
+            return [];
+        }
+
+        try {
+            return $this->getModules($prestashopVersion);
+        } catch (DistributionApiException $e) {
+            if ($e->getCode() !== DistributionApiException::ENDPOINT_NOT_FOUND_CODE) {
+                throw $e;
+            }
+
+            $logger->warning($this->translator->trans('No official module catalogue is available for PrestaShop %s (HTTP 404). Continuing the local update with the other module sources. Module compatibility must be checked separately.', [$prestashopVersion]));
+            $this->missingLocalModuleCatalogues[$prestashopVersion] = true;
+
+            return [];
+        }
     }
 
     /**

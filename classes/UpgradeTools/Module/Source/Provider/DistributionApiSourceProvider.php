@@ -7,7 +7,6 @@
 
 namespace PrestaShop\Module\AutoUpgrade\UpgradeTools\Module\Source\Provider;
 
-use PrestaShop\Module\AutoUpgrade\Exceptions\DistributionApiException;
 use PrestaShop\Module\AutoUpgrade\Log\LoggerInterface;
 use PrestaShop\Module\AutoUpgrade\Parameters\FileStorage;
 use PrestaShop\Module\AutoUpgrade\Parameters\UpgradeFileNames;
@@ -32,9 +31,6 @@ class DistributionApiSourceProvider extends AbstractModuleSourceProvider
     /** @var LoggerInterface */
     private $logger;
 
-    /** @var Translator */
-    private $translator;
-
     /** @var bool */
     private $allowMissingCatalogue;
 
@@ -44,7 +40,6 @@ class DistributionApiSourceProvider extends AbstractModuleSourceProvider
         $this->distributionApiService = $distributionApiService;
         $this->fileConfigurationStorage = $fileConfigurationStorage;
         $this->logger = $logger;
-        $this->translator = $translator;
         $this->allowMissingCatalogue = $allowMissingCatalogue;
     }
 
@@ -56,16 +51,9 @@ class DistributionApiSourceProvider extends AbstractModuleSourceProvider
             return;
         }
 
-        try {
-            $modules = $this->distributionApiService->getModules($this->targetVersionOfPrestaShop);
-        } catch (DistributionApiException $e) {
-            if (!$this->allowMissingCatalogue || $e->getCode() !== DistributionApiException::ENDPOINT_NOT_FOUND_CODE) {
-                throw $e;
-            }
-
-            $this->logger->warning($this->translator->trans('No official module catalogue is available for PrestaShop %s (HTTP 404). Continuing the local update with the other module sources. Module compatibility must be checked separately.', [$this->targetVersionOfPrestaShop]));
-            $modules = [];
-        }
+        $modules = $this->allowMissingCatalogue
+            ? $this->distributionApiService->getModulesForLocalUpdate($this->targetVersionOfPrestaShop, $this->logger)
+            : $this->distributionApiService->getModules($this->targetVersionOfPrestaShop);
 
         $this->localModuleZips = [];
 
