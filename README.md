@@ -240,6 +240,19 @@ There are 3 channels available for an update:
   customized updates detected inside your server
   `[your-admin-dir]/autoupgrade/download` folder (based on .ZIP and .XML files).
 
+### Local updates without an official module catalogue
+
+When the Distribution API returns HTTP 404 for the target version's module
+catalogue during a local ZIP/XML update, the assistant logs a warning and
+continues with the other module sources. This applies to both the back office
+and CLI. Module compatibility still needs to be checked separately. Other API
+failures remain blocking, as does a missing catalogue on an online channel.
+
+This behavior is separate from the `--skip-modules-steps=1` option introduced
+in [PR #1917](https://github.com/PrestaShop/autoupgrade/pull/1917) for `7.7.x`.
+That option explicitly skips all module processing. Handling a missing catalogue
+does not require that option and keeps the remaining module sources available.
+
 ## Configuration Parameters
 
 When using the command line interface (CLI), you can configure the module's
