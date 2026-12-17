@@ -7,10 +7,13 @@
 
 namespace PrestaShop\Module\AutoUpgrade\UpgradeTools\Module\Source\Provider;
 
+use PrestaShop\Module\AutoUpgrade\Exceptions\DistributionApiException;
+use PrestaShop\Module\AutoUpgrade\Log\LoggerInterface;
 use PrestaShop\Module\AutoUpgrade\Parameters\FileStorage;
 use PrestaShop\Module\AutoUpgrade\Parameters\UpgradeFileNames;
 use PrestaShop\Module\AutoUpgrade\Services\DistributionApiService;
 use PrestaShop\Module\AutoUpgrade\UpgradeTools\Module\Source\ModuleSource;
+use PrestaShop\Module\AutoUpgrade\UpgradeTools\Translator;
 
 /*
  * Get the updates from the Distribution API.
@@ -26,11 +29,23 @@ class DistributionApiSourceProvider extends AbstractModuleSourceProvider
     /** @var string */
     private $targetVersionOfPrestaShop;
 
-    public function __construct(string $targetVersionOfPrestaShop, DistributionApiService $distributionApiService, FileStorage $fileConfigurationStorage)
+    /** @var LoggerInterface */
+    private $logger;
+
+    /** @var Translator */
+    private $translator;
+
+    /** @var bool */
+    private $allowMissingCatalogue;
+
+    public function __construct(string $targetVersionOfPrestaShop, DistributionApiService $distributionApiService, FileStorage $fileConfigurationStorage, LoggerInterface $logger, Translator $translator, bool $allowMissingCatalogue = false)
     {
         $this->targetVersionOfPrestaShop = $targetVersionOfPrestaShop;
         $this->distributionApiService = $distributionApiService;
         $this->fileConfigurationStorage = $fileConfigurationStorage;
+        $this->logger = $logger;
+        $this->translator = $translator;
+        $this->allowMissingCatalogue = $allowMissingCatalogue;
     }
 
     public function warmUp(): void
@@ -41,7 +56,16 @@ class DistributionApiSourceProvider extends AbstractModuleSourceProvider
             return;
         }
 
-        $modules = $this->distributionApiService->getModules($this->targetVersionOfPrestaShop);
+        try {
+            $modules = $this->distributionApiService->getModules($this->targetVersionOfPrestaShop);
+        } catch (DistributionApiException $e) {
+            if (!$this->allowMissingCatalogue || $e->getCode() !== DistributionApiException::ENDPOINT_NOT_FOUND_CODE) {
+                throw $e;
+            }
+
+            $this->logger->warning($this->translator->trans('No official module catalogue is available for PrestaShop %s (HTTP 404). Continuing the local update with the other module sources. Module compatibility must be checked separately.', [$this->targetVersionOfPrestaShop]));
+            $modules = [];
+        }
 
         $this->localModuleZips = [];
 

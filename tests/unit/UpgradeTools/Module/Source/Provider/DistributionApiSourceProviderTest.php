@@ -5,10 +5,12 @@
  */
 
 use PHPUnit\Framework\TestCase;
+use PrestaShop\Module\AutoUpgrade\Log\LoggerInterface;
 use PrestaShop\Module\AutoUpgrade\Parameters\FileStorage;
 use PrestaShop\Module\AutoUpgrade\Services\DistributionApiService;
 use PrestaShop\Module\AutoUpgrade\UpgradeTools\Module\Source\ModuleSource;
 use PrestaShop\Module\AutoUpgrade\UpgradeTools\Module\Source\Provider\DistributionApiSourceProvider;
+use PrestaShop\Module\AutoUpgrade\UpgradeTools\Translator;
 
 class DistributionApiSourceProviderTest extends TestCase
 {
@@ -38,7 +40,7 @@ class DistributionApiSourceProviderTest extends TestCase
         ]);
         $fileConfigurationStorageMock = $this->createMock(FileStorage::class);
 
-        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock);
+        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock, $this->createMock(LoggerInterface::class), new Translator(''));
 
         $fileConfigurationStorageMock->expects($this->once())->method('exists');
         $fileConfigurationStorageMock->expects($this->once())->method('save');
@@ -59,7 +61,7 @@ class DistributionApiSourceProviderTest extends TestCase
         $distributionApiService->method('getModules')->willReturn([]);
         $fileConfigurationStorageMock = $this->createMock(FileStorage::class);
 
-        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock);
+        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock, $this->createMock(LoggerInterface::class), new Translator(''));
 
         $fileConfigurationStorageMock->expects($this->once())->method('exists');
         $fileConfigurationStorageMock->expects($this->once())->method('save');
@@ -75,7 +77,7 @@ class DistributionApiSourceProviderTest extends TestCase
         $fileConfigurationStorageMock->method('exists')->willReturn(true);
         $fileConfigurationStorageMock->method('load')->willReturn([]);
 
-        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock);
+        $sourceProvider = new DistributionApiSourceProvider('9.0.2', $distributionApiService, $fileConfigurationStorageMock, $this->createMock(LoggerInterface::class), new Translator(''));
 
         $fileConfigurationStorageMock->expects($this->once())->method('exists');
         $fileConfigurationStorageMock->expects($this->once())->method('load');

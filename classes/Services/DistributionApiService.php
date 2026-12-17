@@ -53,7 +53,15 @@ class DistributionApiService
      */
     public function getApiEndpoint(string $endPoint)
     {
-        $response = file_get_contents(self::API_URL . '/' . $endPoint);
+        [$response, $statusCode] = $this->getApiResponse($endPoint);
+
+        if ($statusCode === 404) {
+            throw new DistributionApiException($this->translator->trans('Distribution API endpoint not found: %s', [$endPoint]), DistributionApiException::ENDPOINT_NOT_FOUND_CODE);
+        }
+
+        if ($statusCode >= 400) {
+            throw new DistributionApiException($this->translator->trans('Error when retrieving data from Distribution API'), DistributionApiException::API_NOT_CALLABLE_CODE);
+        }
 
         if (!$response) {
             throw new DistributionApiException($this->translator->trans('Error when retrieving data from Distribution API'), DistributionApiException::API_NOT_CALLABLE_CODE);
@@ -66,6 +74,24 @@ class DistributionApiService
         }
 
         return $jsonResponse;
+    }
+
+    /** @return array{0: string|false, 1: int} */
+    protected function getApiResponse(string $endPoint): array
+    {
+        // Read HTTP errors explicitly instead of emitting a PHP warning in the AJAX response.
+        $context = stream_context_create(['http' => ['ignore_errors' => true]]);
+        $http_response_header = [];
+        $response = @file_get_contents(self::API_URL . '/' . $endPoint, false, $context);
+        $statusCode = 0;
+        foreach ($http_response_header as $header) {
+            // Redirects may produce several status lines; use the final response.
+            if (preg_match('{^HTTP/\S+\s+(\d{3})(?:\s|$)}i', $header, $matches)) {
+                $statusCode = (int) $matches[1];
+            }
+        }
+
+        return [$response, $statusCode];
     }
 
     /**
